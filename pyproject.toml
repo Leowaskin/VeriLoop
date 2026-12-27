@@ -14,3 +14,6 @@ dev = ["pytest"]
 
 [tool.setuptools]
 packages = ["veriloop"]
+
+[tool.pytest.ini_options]
+markers = ["integration: exercises the local Docker daemon and sandbox image"]

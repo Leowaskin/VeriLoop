@@ -31,6 +31,7 @@ class CallResult:
     value: JsonValue = None
     exception: str | None = None
     inputs_changed: bool = False
+    exception_message: str | None = None
 
 
 @dataclass(frozen=True)
@@ -149,5 +150,7 @@ def _compare_call(
     ):
         expected_text = f"raised {expected.exception}" if expected.exception else repr(expected.value)
         actual_text = f"raised {actual.exception}" if actual.exception else repr(actual.value)
+        if actual.exception and actual.exception_message:
+            actual_text += f" ({actual.exception_message})"
         return CheckResult(failure_status, arguments, f"Expected {expected_text}, got {actual_text}.")
     return None
