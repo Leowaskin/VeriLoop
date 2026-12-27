@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veriloop"
+version = "0.1.0"
+description = "Generate, check, and repair Python functions against specifications."
+requires-python = ">=3.11"
+dependencies = ["hypothesis", "google-genai"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["veriloop"]

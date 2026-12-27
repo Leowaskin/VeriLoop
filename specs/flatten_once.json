@@ -1,0 +1,15 @@
+{
+  "id": "flatten_once",
+  "title": "Flatten one list level",
+  "difficulty": "easy",
+  "signature": "flatten_once(nested)",
+  "description": "Build a new list in input order. Replace each top-level list element with its immediate contents. Copy any other top-level value into the result as one element. Do not descend into a list after unpacking it. Empty inner lists add no elements. Leave nested and its contents unchanged.",
+  "requires": ["nested is a list of JSON values"],
+  "ensures": ["Each top-level list contributes its elements in order", "Each top-level non-list contributes itself", "The input is unchanged"],
+  "examples": [
+    {"input": [[[1, [2]], [], [3]]], "expected": [1, [2], 3]},
+    {"input": [[1, [2, 3], "ab", {"x": 4}]], "expected": [1, 2, 3, "ab", {"x": 4}]},
+    {"input": [[[]]], "expected": []},
+    {"input": [[]], "expected": []}
+  ]
+}

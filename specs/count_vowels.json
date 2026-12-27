@@ -1,0 +1,15 @@
+{
+  "id": "count_vowels",
+  "title": "Count English vowels",
+  "difficulty": "easy",
+  "signature": "count_vowels(s)",
+  "description": "Count occurrences of the ten characters a, e, i, o, u, A, E, I, O, and U. Count repeated vowels separately. All other characters, including y and accented vowels, contribute zero. An empty string returns zero.",
+  "requires": ["s is a string"],
+  "ensures": ["Return the number of characters in s that are in aeiouAEIOU"],
+  "examples": [
+    {"input": ["AeIoU"], "expected": 5},
+    {"input": ["bookkeeper"], "expected": 5},
+    {"input": ["rhythm éÉ"], "expected": 0},
+    {"input": [""], "expected": 0}
+  ]
+}

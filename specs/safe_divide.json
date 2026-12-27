@@ -1,0 +1,16 @@
+{
+  "id": "safe_divide",
+  "title": "Divide with a zero-denominator result",
+  "difficulty": "easy",
+  "signature": "safe_divide(a, b)",
+  "description": "Return None when b compares equal to zero, including -0.0. For a nonzero denominator, use Python true division with its normal result and overflow behavior. Zero divided by a nonzero value is a valid quotient.",
+  "requires": ["a and b are finite integers or floats, excluding booleans"],
+  "ensures": ["Return None if b == 0", "If b != 0, return the same result or raise the same exception as a / b"],
+  "examples": [
+    {"input": [7, 2], "expected": 3.5},
+    {"input": [-7, 2], "expected": -3.5},
+    {"input": [3, -0.0], "expected": null},
+    {"input": [0, 0], "expected": null},
+    {"input": [0, 2], "expected": 0.0}
+  ]
+}

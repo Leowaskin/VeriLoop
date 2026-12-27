@@ -1,0 +1,16 @@
+{
+  "id": "chunk",
+  "title": "Split a list into consecutive chunks",
+  "difficulty": "easy",
+  "signature": "chunk(xs, n)",
+  "description": "Raise ValueError when n is zero or negative, even if xs is empty. For positive n, return new lists of at most n elements in input order. Only the last chunk may be shorter than n, and a nonempty remainder is kept. Return an empty list for empty xs. Do not modify xs.",
+  "requires": ["xs is a list of JSON values", "n is an integer other than a boolean"],
+  "ensures": ["Raise ValueError if n <= 0", "Otherwise, the result contains consecutive slices of xs of length n, except for a possible shorter last slice", "Leave xs unchanged"],
+  "examples": [
+    {"input": [[1, 2, 3, 4, 5], 2], "expected": [[1, 2], [3, 4], [5]]},
+    {"input": [[1, 2], 4], "expected": [[1, 2]]},
+    {"input": [[], 2], "expected": []},
+    {"input": [[1], -1], "raises": "ValueError"},
+    {"input": [[], 0], "raises": "ValueError"}
+  ]
+}

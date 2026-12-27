@@ -1,0 +1,16 @@
+{
+  "id": "is_palindrome",
+  "title": "Check an alphanumeric palindrome",
+  "difficulty": "easy",
+  "signature": "is_palindrome(s)",
+  "description": "Keep only original characters for which Python str.isalnum() is true, then apply str.casefold() to the retained string. Return whether the resulting string reads the same forward and backward. An empty result is a palindrome. Do not apply Unicode normalization or a second filtering pass.",
+  "requires": ["s is a string"],
+  "ensures": ["Return a boolean equal to whether the filtered and casefolded string equals its reverse"],
+  "examples": [
+    {"input": ["A man, a plan, a canal: Panama!"], "expected": true},
+    {"input": ["a-b"], "expected": false},
+    {"input": ["!?"], "expected": true},
+    {"input": [""], "expected": true},
+    {"input": ["ßs"], "expected": true}
+  ]
+}

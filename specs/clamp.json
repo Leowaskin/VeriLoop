@@ -1,0 +1,16 @@
+{
+  "id": "clamp",
+  "title": "Clamp a value to inclusive bounds",
+  "difficulty": "easy",
+  "signature": "clamp(x, lo, hi)",
+  "description": "Return lo if x is below lo, hi if x is above hi, and x otherwise. Both bounds are inclusive. Equal bounds are valid. Inputs with lo greater than hi are outside the contract.",
+  "requires": ["x, lo, and hi are finite integers or floats, excluding booleans", "lo <= hi"],
+  "ensures": ["lo <= result <= hi", "Return x unchanged when lo <= x <= hi", "Return lo below the interval and hi above the interval"],
+  "examples": [
+    {"input": [9, 0, 5], "expected": 5},
+    {"input": [-4, -2, 3], "expected": -2},
+    {"input": [1.5, 0, 5], "expected": 1.5},
+    {"input": [8, 2, 2], "expected": 2},
+    {"input": [5, 0, 5], "expected": 5}
+  ]
+}

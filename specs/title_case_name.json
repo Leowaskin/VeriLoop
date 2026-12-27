@@ -1,0 +1,15 @@
+{
+  "id": "title_case_name",
+  "title": "Capitalize name parts",
+  "difficulty": "easy",
+  "signature": "title_case_name(s)",
+  "description": "Split s on Unicode whitespace as Python str.split() does and join the resulting words with one ASCII space. In each word, capitalize every segment separated by an ASCII hyphen, a straight apostrophe, or a right curly apostrophe, keeping each separator in place. Use Python str.capitalize() for each segment, which titlecases its first character and lowercases the rest. Preserve repeated, leading, and trailing separators. Other punctuation stays inside its segment. An empty or whitespace-only string returns the empty string.",
+  "requires": ["s is a string"],
+  "ensures": ["Capitalize segments separated by hyphens and either kind of apostrophe", "Keep the separators and normalize the whitespace"],
+  "examples": [
+    {"input": ["  jEAN-lUC  o'NEILL "], "expected": "Jean-Luc O'Neill"},
+    {"input": ["d’ANGELO"], "expected": "D’Angelo"},
+    {"input": ["-aNNe--mARIE'"], "expected": "-Anne--Marie'"},
+    {"input": ["\t "], "expected": ""}
+  ]
+}

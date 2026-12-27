@@ -1,0 +1,15 @@
+{
+  "id": "reverse_words",
+  "title": "Reverse word order",
+  "difficulty": "easy",
+  "signature": "reverse_words(s)",
+  "description": "Split s into words using Python str.split() with no separator, so runs of Unicode whitespace separate words and leading and trailing whitespace are ignored. Reverse the word order and join the words with one ASCII space. Preserve every character within each word. An empty or whitespace-only input returns the empty string.",
+  "requires": ["s is a string"],
+  "ensures": ["The output words are the input words in reverse order, separated by single ASCII spaces"],
+  "examples": [
+    {"input": ["  hello   world  "], "expected": "world hello"},
+    {"input": ["one\ttwo\nthree!"], "expected": "three! two one"},
+    {"input": ["\t \n"], "expected": ""},
+    {"input": [""], "expected": ""}
+  ]
+}

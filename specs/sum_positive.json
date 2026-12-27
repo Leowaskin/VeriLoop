@@ -1,0 +1,15 @@
+{
+  "id": "sum_positive",
+  "title": "Sum strictly positive numbers",
+  "difficulty": "easy",
+  "signature": "sum_positive(xs)",
+  "description": "Apply Python sum() to the elements of xs that are strictly greater than zero, in input order. Ignore negative values and both signed zero values. An empty list or a list with no positive values returns integer zero. Leave xs unchanged.",
+  "requires": ["xs is a list of finite integers or floats, excluding booleans"],
+  "ensures": ["Return the Python sum of all x in xs for which x > 0", "Leave xs unchanged"],
+  "examples": [
+    {"input": [[-4, 2, 0, 3]], "expected": 5},
+    {"input": [[1.5, -2, 0.5]], "expected": 2.0},
+    {"input": [[-4, -0.0, 0]], "expected": 0},
+    {"input": [[]], "expected": 0}
+  ]
+}

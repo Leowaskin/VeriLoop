@@ -1,0 +1,15 @@
+{
+  "id": "dedupe_preserve_order",
+  "title": "Deduplicate while preserving order",
+  "difficulty": "easy",
+  "signature": "dedupe_preserve_order(xs)",
+  "description": "Given a list of JSON values, return a new list containing the first occurrence of each value in input order. Use Python equality to compare values, including lists and dictionaries. Values such as 1 and true compare equal, so keep whichever appears first. An empty input returns an empty list. Do not modify xs.",
+  "requires": ["xs is a list of JSON values"],
+  "ensures": ["Keep an element exactly when no earlier input element compares equal to it", "Preserve input order and leave xs unchanged"],
+  "examples": [
+    {"input": [[3, 1, 3, 2, 1]], "expected": [3, 1, 2]},
+    {"input": [[]], "expected": []},
+    {"input": [[[1], [1], {"x": 2}, {"x": 2}]], "expected": [[1], {"x": 2}]},
+    {"input": [[true, 1, 0, false]], "expected": [true, 0]}
+  ]
+}
