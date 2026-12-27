@@ -1,0 +1,153 @@
+"""Score candidate call results against examples and trusted Python checks."""
+
+import math
+from collections.abc import Callable
+from copy import deepcopy
+from dataclasses import dataclass
+from typing import Literal, TypeAlias
+
+from hypothesis import given, settings
+from hypothesis.errors import FlakyFailure
+
+from .properties import CHECKERS, STRATEGIES
+from .specs import JsonValue, Spec, SpecError
+
+Status: TypeAlias = Literal[
+    "pass",
+    "syntax_error",
+    "contract_fail",
+    "property_fail",
+    "example_fail",
+    "timeout",
+    "sandbox_violation",
+]
+FailureStatus: TypeAlias = Literal["syntax_error", "timeout", "sandbox_violation"]
+
+
+@dataclass(frozen=True)
+class CallResult:
+    """The observed return value or exception from one candidate call."""
+
+    value: JsonValue = None
+    exception: str | None = None
+    inputs_changed: bool = False
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    """The verdict and positional input for the first failing check, if any."""
+
+    status: Status
+    counterexample: list[JsonValue] | None = None
+    message: str = ""
+
+
+CandidateRunner: TypeAlias = Callable[[list[JsonValue]], CallResult]
+
+
+class RunnerFailure(Exception):
+    """A candidate could not be called because execution failed."""
+
+    def __init__(self, status: FailureStatus, message: str) -> None:
+        """Store the execution status and diagnostic from the runner."""
+        super().__init__(message)
+        self.status = status
+
+
+class _CaseFailure(Exception):
+    def __init__(self, result: CheckResult) -> None:
+        super().__init__(result.message)
+        self.result = result
+
+
+def same_value(left: JsonValue, right: JsonValue) -> bool:
+    """Compare values while preserving JSON types and the sign of float zero."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            same_value(left_item, right_item) for left_item, right_item in zip(left, right)
+        )
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            same_value(value, right[key]) for key, value in left.items()
+        )
+    if isinstance(left, float) and isinstance(right, float) and left == right == 0.0:
+        return math.copysign(1, left) == math.copysign(1, right)
+    return left == right
+
+
+def check_candidate(spec: Spec, run: CandidateRunner) -> CheckResult:
+    """Check examples first, then run reproducible properties through the supplied runner."""
+    oracle = CHECKERS.get(spec.id)
+    if oracle is None:
+        raise SpecError(f"no registered checker for spec {spec.id!r}")
+
+    for example in spec.examples:
+        expected = CallResult(value=example.expected, exception=example.raises)
+        failure = _compare_call(run, example.input, expected, "example_fail")
+        if failure is not None:
+            return failure
+
+    runner_failure: CheckResult | None = None
+    first_failure: CheckResult | None = None
+
+    @settings(derandomize=True, database=None, deadline=None, report_multiple_bugs=False)
+    @given(arguments=STRATEGIES[spec.id])
+    def check_property(arguments: list[JsonValue]) -> None:
+        nonlocal runner_failure, first_failure
+        if runner_failure is not None:
+            raise _CaseFailure(runner_failure)
+
+        try:
+            expected = CallResult(value=oracle(*arguments))
+        except (ArithmeticError, ValueError) as error:
+            expected = CallResult(exception=type(error).__name__)
+
+        failure = _compare_call(run, arguments, expected, "property_fail")
+        if failure is None:
+            return
+        if failure.status in ("syntax_error", "timeout", "sandbox_violation"):
+            runner_failure = failure
+        if first_failure is None:
+            first_failure = failure
+        raise _CaseFailure(failure)
+
+    try:
+        check_property()
+    except _CaseFailure as error:
+        return error.result
+    except FlakyFailure:
+        if runner_failure is not None:
+            return runner_failure
+        if first_failure is None:
+            raise
+        return CheckResult(
+            status=first_failure.status,
+            counterexample=first_failure.counterexample,
+            message="Candidate returned inconsistent results for a failing input.",
+        )
+
+    return CheckResult(status="pass", message="Examples and generated properties passed.")
+
+
+def _compare_call(
+    run: CandidateRunner,
+    arguments: list[JsonValue],
+    expected: CallResult,
+    failure_status: Literal["example_fail", "property_fail"],
+) -> CheckResult | None:
+    try:
+        actual = run(deepcopy(arguments))
+    except RunnerFailure as error:
+        return CheckResult(error.status, arguments, str(error))
+
+    if actual.inputs_changed:
+        return CheckResult("contract_fail", arguments, "Candidate modified its inputs.")
+    if actual.exception != expected.exception or (
+        expected.exception is None and not same_value(actual.value, expected.value)
+    ):
+        expected_text = f"raised {expected.exception}" if expected.exception else repr(expected.value)
+        actual_text = f"raised {actual.exception}" if actual.exception else repr(actual.value)
+        return CheckResult(failure_status, arguments, f"Expected {expected_text}, got {actual_text}.")
+    return None

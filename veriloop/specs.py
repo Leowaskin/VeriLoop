@@ -42,8 +42,15 @@ class Spec:
     parameters: tuple[str, ...]
 
 
-def load_spec(path: str | Path, checkers: Mapping[str, Callable[..., object]]) -> Spec:
+def load_spec(
+    path: str | Path, checkers: Mapping[str, Callable[..., object]] | None = None
+) -> Spec:
     """Read one spec and require a callable checker registered for its ID."""
+    if checkers is None:
+        from .properties import CHECKERS
+
+        checkers = CHECKERS
+
     path = Path(path)
     try:
         with path.open(encoding="utf-8") as source:
@@ -54,7 +61,7 @@ def load_spec(path: str | Path, checkers: Mapping[str, Callable[..., object]]) -
 
 
 def load_specs(
-    directory: str | Path, checkers: Mapping[str, Callable[..., object]]
+    directory: str | Path, checkers: Mapping[str, Callable[..., object]] | None = None
 ) -> dict[str, Spec]:
     """Load the directory's JSON specs in filename order, rejecting duplicate IDs."""
     directory = Path(directory)
