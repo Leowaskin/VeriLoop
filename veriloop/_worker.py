@@ -121,7 +121,7 @@ def _execute(
             exec(code, namespace)
             function = namespace.get(function_name)
             if not isinstance(function, FunctionType):
-                raise NameError(f"Expected a function named {function_name!r}.")
+                return _error("missing_function", f"Expected a function named {function_name!r}.")
             value = function(*arguments)
         except SandboxViolation as error:
             return _error("sandbox_violation", str(error)[:500])

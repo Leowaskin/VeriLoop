@@ -289,10 +289,8 @@ def _decode(output: bytes) -> CallResult:
         if not isinstance(response, dict):
             raise ValueError("Worker response must be an object.")
         kind = response.get("kind")
-        if kind == "syntax_error":
-            raise RunnerFailure("syntax_error", str(response["message"]))
-        if kind == "sandbox_violation":
-            raise RunnerFailure("sandbox_violation", str(response["message"]))
+        if kind in ("syntax_error", "missing_function", "sandbox_violation"):
+            raise RunnerFailure(kind, str(response["message"]))
         mutated = response["inputs_changed"]
         if type(mutated) is not bool:
             raise ValueError("Invalid mutation flag.")

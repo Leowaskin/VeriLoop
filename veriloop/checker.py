@@ -15,13 +15,14 @@ from .specs import JsonValue, Spec, SpecError
 Status: TypeAlias = Literal[
     "pass",
     "syntax_error",
+    "missing_function",
     "contract_fail",
     "property_fail",
     "example_fail",
     "timeout",
     "sandbox_violation",
 ]
-FailureStatus: TypeAlias = Literal["syntax_error", "timeout", "sandbox_violation"]
+FailureStatus: TypeAlias = Literal["syntax_error", "missing_function", "timeout", "sandbox_violation"]
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,8 @@ class CheckResult:
     status: Status
     counterexample: list[JsonValue] | None = None
     message: str = ""
+    expected: CallResult | None = None
+    actual: CallResult | None = None
 
 
 CandidateRunner: TypeAlias = Callable[[list[JsonValue]], CallResult]
@@ -108,7 +111,7 @@ def check_candidate(spec: Spec, run: CandidateRunner) -> CheckResult:
         failure = _compare_call(run, arguments, expected, "property_fail")
         if failure is None:
             return
-        if failure.status in ("syntax_error", "timeout", "sandbox_violation"):
+        if failure.status in ("syntax_error", "missing_function", "timeout", "sandbox_violation"):
             runner_failure = failure
         if first_failure is None:
             first_failure = failure
@@ -127,6 +130,8 @@ def check_candidate(spec: Spec, run: CandidateRunner) -> CheckResult:
             status=first_failure.status,
             counterexample=first_failure.counterexample,
             message="Candidate returned inconsistent results for a failing input.",
+            expected=first_failure.expected,
+            actual=first_failure.actual,
         )
 
     return CheckResult(status="pass", message="Examples and generated properties passed.")
@@ -141,10 +146,12 @@ def _compare_call(
     try:
         actual = run(deepcopy(arguments))
     except RunnerFailure as error:
-        return CheckResult(error.status, arguments, str(error))
+        return CheckResult(error.status, arguments, str(error), expected=expected)
 
     if actual.inputs_changed:
-        return CheckResult("contract_fail", arguments, "Candidate modified its inputs.")
+        return CheckResult(
+            "contract_fail", arguments, "Candidate modified its inputs.", expected, actual
+        )
     if actual.exception != expected.exception or (
         expected.exception is None and not same_value(actual.value, expected.value)
     ):
@@ -152,5 +159,7 @@ def _compare_call(
         actual_text = f"raised {actual.exception}" if actual.exception else repr(actual.value)
         if actual.exception and actual.exception_message:
             actual_text += f" ({actual.exception_message})"
-        return CheckResult(failure_status, arguments, f"Expected {expected_text}, got {actual_text}.")
+        return CheckResult(
+            failure_status, arguments, f"Expected {expected_text}, got {actual_text}.", expected, actual
+        )
     return None
