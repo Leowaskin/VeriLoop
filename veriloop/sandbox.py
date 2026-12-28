@@ -26,6 +26,7 @@ from .specs import JsonValue
 DEFAULT_TIMEOUT = 5.0
 DOCKER_IMAGE = "veriloop-sandbox:local"
 _CONTROL_TIMEOUT = 5.0
+_MAX_STDERR_BYTES = 4096
 _WORKER = Path(__file__).with_name("_worker.py")
 RunnerFactory: TypeAlias = Callable[[str, str], CandidateRunner]
 
@@ -187,14 +188,21 @@ def _exchange(
 ) -> bytes:
     deadline = time.monotonic() + timeout
     with subprocess.Popen(
-        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         env={}, cwd=cwd, start_new_session=True,
     ) as process:
-        assert process.stdin is not None and process.stdout is not None
+        assert process.stdin is not None and process.stdout is not None and process.stderr is not None
         try:
-            output = _transfer(process.stdin, process.stdout, payload, deadline, command, timeout)
-            if process.wait(timeout=max(0.0, deadline - time.monotonic())):
-                raise RunnerFailure("sandbox_violation", "Sandbox worker exited without a result.")
+            output, stderr = _transfer(
+                process.stdin, process.stdout, process.stderr, payload, deadline, command, timeout
+            )
+            exit_code = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+            if exit_code or not output:
+                message = f"Sandbox worker exited without a result (exit {exit_code})."
+                detail = _stderr_detail(stderr)
+                if detail:
+                    message += f" stderr: {detail}"
+                raise RunnerFailure("sandbox_violation", message)
             return output
         finally:
             if process.returncode is None:
@@ -207,18 +215,22 @@ def _exchange(
 def _transfer(
     stdin: BufferedWriter,
     stdout: BufferedReader,
+    stderr: BufferedReader,
     payload: bytes,
     deadline: float,
     command: list[str],
     timeout: float,
-) -> bytes:
+) -> tuple[bytes, bytes]:
     output = bytearray()
+    errors = bytearray()
     remaining = memoryview(payload)
     with selectors.DefaultSelector() as selector:
         os.set_blocking(stdin.fileno(), False)
         os.set_blocking(stdout.fileno(), False)
+        os.set_blocking(stderr.fileno(), False)
         selector.register(stdin, selectors.EVENT_WRITE)
         selector.register(stdout, selectors.EVENT_READ)
+        selector.register(stderr, selectors.EVENT_READ)
         while selector.get_map():
             wait = deadline - time.monotonic()
             if wait <= 0 or not (ready := selector.select(wait)):
@@ -236,16 +248,39 @@ def _transfer(
                         stdin.close()
                 else:
                     try:
-                        chunk = os.read(key.fd, min(65536, MAX_RESPONSE_BYTES + 2 - len(output)))
+                        chunk = os.read(key.fd, 65536)
                     except BlockingIOError:
                         continue
                     if not chunk:
-                        selector.unregister(stdout)
+                        selector.unregister(key.fileobj)
+                        continue
+                    if key.fileobj is stderr:
+                        errors.extend(chunk[: _MAX_STDERR_BYTES + 1 - len(errors)])
                         continue
                     output.extend(chunk)
                     if len(output) > MAX_RESPONSE_BYTES + 1:
                         raise RunnerFailure("sandbox_violation", "Sandbox response exceeded the size limit.")
-    return bytes(output)
+    return bytes(output), bytes(errors)
+
+
+def _stderr_detail(stderr: bytes) -> str:
+    truncated = len(stderr) > _MAX_STDERR_BYTES
+    if truncated:
+        # Discard an incomplete line so a cut-off credential cannot evade redaction.
+        stderr = stderr[:_MAX_STDERR_BYTES].rpartition(b"\n")[0]
+    detail = stderr.decode("utf-8", errors="replace")
+    for name, value in os.environ.items():
+        if value and re.search(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH", name, re.I):
+            detail = detail.replace(value, "[redacted]")
+    detail = re.sub(r"(?i)\bbearer[ \t]+[^\s,;]+", "Bearer [redacted]", detail)
+    detail = re.sub(
+        r"(?i)(\b[\w-]*(?:api[_-]?key|token|secret|password|credential)[\w-]*[ \t]*[:=])[^\r\n]*",
+        r"\1 [redacted]",
+        detail,
+    )
+    detail = re.sub(r"AIza[0-9A-Za-z_-]{35}", "[redacted]", detail)
+    detail = "".join(char if char.isprintable() else " " for char in detail).strip()
+    return f"{detail} [truncated]".strip() if truncated else detail
 
 
 def _decode(output: bytes) -> CallResult:

@@ -3,6 +3,7 @@
 import json
 import math
 import subprocess
+import sys
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -63,6 +64,28 @@ def test_worker_returns_exception_type_and_message() -> None:
 
     assert result.exception == "ValueError"
     assert result.exception_message == "bad input"
+
+
+def test_worker_crash_reports_bounded_redacted_stderr(monkeypatch: pytest.MonkeyPatch) -> None:
+    secret = "test-only-host-credential"
+    monkeypatch.setenv("GEMINI_API_KEY", secret)
+    script = (
+        "import sys; "
+        f"sys.stderr.write('worker permission denied: {secret}\\n'); "
+        "sys.stderr.write('Authorization: Bearer synthetic-token\\n'); "
+        "sys.stderr.write('x' * 200000); "
+        "sys.exit(2)"
+    )
+    with pytest.raises(RunnerFailure, match="exit 2") as error:
+        sandbox._exchange([sys.executable, "-c", script], b"", 5.0)
+
+    message = str(error.value)
+    assert error.value.status == "sandbox_violation"
+    assert "worker permission denied: [redacted]" in message
+    assert "Bearer [redacted]" in message
+    assert secret not in message and "synthetic-token" not in message
+    assert "[truncated]" in message
+    assert len(message) < sandbox._MAX_STDERR_BYTES
 
 
 def test_worker_reports_syntax_error() -> None:
