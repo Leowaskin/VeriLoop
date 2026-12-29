@@ -36,7 +36,18 @@ MEDIUM_IDS = (
     "top_k_frequent",
     "validate_password",
 )
-SPEC_IDS = tuple(sorted(EASY_IDS + MEDIUM_IDS))
+HARD_IDS = (
+    "bank_ledger",
+    "evaluate_rpn",
+    "grid_shortest_path",
+    "json_deep_merge",
+    "lru_cache_sim",
+    "parse_semver_compare",
+    "token_bucket_sim",
+    "word_wrap",
+)
+SPEC_IDS = tuple(sorted(EASY_IDS + MEDIUM_IDS + HARD_IDS))
+DIFFICULTIES = dict.fromkeys(EASY_IDS, "easy") | dict.fromkeys(MEDIUM_IDS, "medium") | dict.fromkeys(HARD_IDS, "hard")
 
 
 @pytest.fixture
@@ -55,7 +66,7 @@ def test_load_all_specs(checkers: dict[str, Callable[[], None]]) -> None:
     assert tuple(specs) == SPEC_IDS
     for spec in specs.values():
         assert spec.function_name == spec.id
-        assert spec.difficulty == ("easy" if spec.id in EASY_IDS else "medium")
+        assert spec.difficulty == DIFFICULTIES[spec.id]
         assert spec.examples
 
 

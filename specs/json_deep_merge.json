@@ -1,0 +1,14 @@
+{
+  "id": "json_deep_merge",
+  "title": "Json deep merge",
+  "difficulty": "hard",
+  "signature": "json_deep_merge(left, right)",
+  "description": "Merge two objects by the union of their string keys. Keep keys present only on one side. For a shared key, recurse only when both values are objects. In every other case take the entire right value as supplied. A list replaces the left value whole, including when both are lists. A right null is a value and keeps the key. Object key order is immaterial. Keep all selected value types, including booleans and the distinction between ints and floats. Leave all inputs unchanged.",
+  "requires": ["left and right are JSON objects with finite JSON values."],
+  "ensures": ["Return a JSON object with the recursive right-value precedence rule.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [{"a": {"x": 1}, "b": [1], "c": 2}, {"a": {"y": 2}, "b": [], "c": null}], "expected": {"a": {"x": 1, "y": 2}, "b": [], "c": null}},
+    {"input": [{"a": {"x": 1}, "left": false}, {"a": 0.0}], "expected": {"a": 0.0, "left": false}},
+    {"input": [{}, {}], "expected": {}}
+  ]
+}

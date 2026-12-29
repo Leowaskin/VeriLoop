@@ -1,0 +1,14 @@
+{
+  "id": "lru_cache_sim",
+  "title": "Lru cache sim",
+  "difficulty": "hard",
+  "signature": "lru_cache_sim(capacity, operations)",
+  "description": "Simulate an initially empty least recently used cache in operation order. A get hit returns the stored integer and marks the key most recent. A get miss returns null and leaves the cache alone. Every put returns null, replaces any old value, and marks the key most recent if capacity is positive. After inserting beyond capacity, evict the least recently used key. Capacity zero stores nothing. Return one result per operation, including puts. Leave all inputs unchanged.",
+  "requires": ["capacity is a nonnegative integer. Each operation is [\"get\", integer_key] or [\"put\", integer_key, integer_value]. Booleans are outside the input domain."],
+  "ensures": ["Return a list of integers or nulls in operation order.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [2, [["put", 1, -1], ["put", 2, 4], ["get", 1], ["put", 3, 9], ["get", 2], ["get", 1]]], "expected": [null, null, -1, null, null, -1]},
+    {"input": [1, [["put", 1, 5], ["put", 1, 0], ["get", 1]]], "expected": [null, null, 0]},
+    {"input": [0, [["put", 1, 5], ["get", 1]]], "expected": [null, null]}
+  ]
+}

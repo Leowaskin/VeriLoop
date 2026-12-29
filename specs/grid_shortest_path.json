@@ -1,0 +1,17 @@
+{
+  "id": "grid_shortest_path",
+  "title": "Grid shortest path",
+  "difficulty": "hard",
+  "signature": "grid_shortest_path(grid, start, goal)",
+  "description": "Use breadth-first search on a rectangular grid. A 0 cell is open and a 1 cell is blocked. Positions are [row, column] with zero-based indices. Move one step up, down, left, or right through open cells only. Return the minimum number of steps as an int. Return -1 if the grid is empty, either endpoint is out of bounds or blocked, or no path exists. An identical open start and goal yields 0. Leave all inputs unchanged.",
+  "requires": ["grid is a rectangular list of integer rows containing 0 and 1. Empty grids and zero-width rows are allowed. start and goal each contain two ints. Booleans and ragged grids are outside the input domain."],
+  "ensures": ["Return an int edge count or int -1.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[[0, 1], [0, 0]], [0, 0], [1, 1]], "expected": 2},
+    {"input": [[[0, 1], [1, 0]], [0, 0], [1, 1]], "expected": -1},
+    {"input": [[[0]], [0, 0], [0, 0]], "expected": 0},
+    {"input": [[[1]], [0, 0], [0, 0]], "expected": -1},
+    {"input": [[], [0, 0], [0, 0]], "expected": -1},
+    {"input": [[[0]], [-1, 0], [0, 0]], "expected": -1}
+  ]
+}

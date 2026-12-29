@@ -1,0 +1,15 @@
+{
+  "id": "word_wrap",
+  "title": "Word wrap",
+  "difficulty": "hard",
+  "signature": "word_wrap(text, width)",
+  "description": "Split text as Python str.split() does, collapsing whitespace including line breaks. Count Unicode code points using len(). Pack whole words greedily in input order with one ASCII space between words, without leading or trailing spaces. If a word exceeds width, place it alone on one line without splitting or truncating it. A word of exactly width is allowed. Empty or whitespace-only text returns []. Raise ValueError for width <= 0, even on empty text. Leave all inputs unchanged.",
+  "requires": ["text is a string and width is an integer excluding booleans."],
+  "ensures": ["Return list[str] or raise ValueError for nonpositive width.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": ["hi\t there\naaaaaa ok", 5], "expected": ["hi", "there", "aaaaaa", "ok"]},
+    {"input": ["one two  three", 7], "expected": ["one two", "three"]},
+    {"input": [" ", 4], "expected": []},
+    {"input": ["", 0], "raises": "ValueError"}
+  ]
+}

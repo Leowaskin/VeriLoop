@@ -1,0 +1,17 @@
+{
+  "id": "evaluate_rpn",
+  "title": "Evaluate rpn",
+  "difficulty": "hard",
+  "signature": "evaluate_rpn(tokens)",
+  "description": "Evaluate a reverse Polish expression left to right. An operand has 1 to 18 ASCII digits with an optional leading minus. Leading zeros and negative zero are allowed. Operators are +, -, *, and /. Pop the right operand first, then the left. Use exact integer arithmetic, and truncate division toward zero without a float conversion. Raise ValueError for unknown tokens, operator underflow, division by zero, or a final stack size other than one. Tokens have no surrounding whitespace. Leave all inputs unchanged.",
+  "requires": ["tokens is a list of at most 64 strings."],
+  "ensures": ["Return an int or raise ValueError.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [["-7", "3", "/"]], "expected": -2},
+    {"input": [["7", "-3", "/"]], "expected": -2},
+    {"input": [["0005", "4", "3", "-", "*"]], "expected": 5},
+    {"input": [["2", "0", "/"]], "raises": "ValueError"},
+    {"input": [["2", "3"]], "raises": "ValueError"},
+    {"input": [[]], "raises": "ValueError"}
+  ]
+}

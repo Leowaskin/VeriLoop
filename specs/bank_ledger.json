@@ -1,0 +1,14 @@
+{
+  "id": "bank_ledger",
+  "title": "Bank ledger",
+  "difficulty": "hard",
+  "signature": "bank_ledger(balances, entries)",
+  "description": "Simulate entries in order using integer cents. Deposit credits an existing account. Withdraw and transfer require sufficient funds in the debited account, with equality allowed. An unknown account or an overdraft rejects the whole entry, leaves all balances intact, and processing continues. A transfer to the same existing account succeeds only if funded and leaves its balance intact. Return an object with keys balances (all accounts with final integer amounts) and accepted (one bool per entry). Leave all inputs unchanged.",
+  "requires": ["balances is an object mapping case-sensitive string account IDs to nonnegative integers. Entries are [\"deposit\", account, amount], [\"withdraw\", account, amount], or [\"transfer\", source, destination, amount]. Account IDs are strings and amounts are positive integers. Booleans and malformed entries are outside the input domain."],
+  "ensures": ["Return final integer balances and a positional boolean acceptance list.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [{"a": 5, "b": 0}, [["withdraw", "a", 6], ["transfer", "a", "b", 5], ["deposit", "unknown", 2], ["withdraw", "b", 1]]], "expected": {"balances": {"a": 0, "b": 4}, "accepted": [false, true, false, true]}},
+    {"input": [{"a": 3}, [["transfer", "a", "a", 3], ["transfer", "a", "a", 4]]], "expected": {"balances": {"a": 3}, "accepted": [true, false]}},
+    {"input": [{}, []], "expected": {"balances": {}, "accepted": []}}
+  ]
+}

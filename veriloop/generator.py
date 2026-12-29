@@ -11,7 +11,7 @@ from typing import Protocol
 from google import genai
 from google.genai import errors, types
 
-from . import medium_fakes
+from . import hard_fakes, medium_fakes
 from .checker import CallResult, CheckResult
 from .specs import JsonValue, Spec
 
@@ -218,7 +218,15 @@ _FAKE_BODIES = {
 }
 
 
-_MEDIUM_FIXTURES = {
+_REFERENCE_FIXTURES = {
+    "bank_ledger": hard_fakes.bank_ledger,
+    "evaluate_rpn": hard_fakes.evaluate_rpn,
+    "grid_shortest_path": hard_fakes.grid_shortest_path,
+    "json_deep_merge": hard_fakes.json_deep_merge,
+    "lru_cache_sim": hard_fakes.lru_cache_sim,
+    "parse_semver_compare": hard_fakes.parse_semver_compare,
+    "token_bucket_sim": hard_fakes.token_bucket_sim,
+    "word_wrap": hard_fakes.word_wrap,
     "binary_search_leftmost": medium_fakes.binary_search_leftmost,
     "csv_row_parse": medium_fakes.csv_row_parse,
     "dedupe_case_insensitive": medium_fakes.dedupe_case_insensitive,
@@ -258,6 +266,6 @@ def _function(spec: Spec, body: str) -> str:
 
 
 def _fixture_source(spec: Spec) -> str:
-    if spec.id in _MEDIUM_FIXTURES:
-        return inspect.getsource(_MEDIUM_FIXTURES[spec.id])
+    if spec.id in _REFERENCE_FIXTURES:
+        return inspect.getsource(_REFERENCE_FIXTURES[spec.id])
     return _function(spec, _FAKE_BODIES[spec.id])

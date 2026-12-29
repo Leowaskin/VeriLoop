@@ -4,11 +4,13 @@ import math
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import partial
 from typing import Literal, TypeAlias
 
 from hypothesis import given, settings
 from hypothesis.errors import FlakyFailure
 
+from .hard import FLOAT_ABS_TOLERANCES
 from .properties import CHECKERS, STRATEGIES
 from .specs import JsonValue, Spec, SpecError
 
@@ -64,20 +66,26 @@ class _CaseFailure(Exception):
         self.result = result
 
 
-def same_value(left: JsonValue, right: JsonValue) -> bool:
-    """Compare values while preserving JSON types and the sign of float zero."""
+def same_value(
+    left: JsonValue, right: JsonValue, *, float_abs_tolerance: float | None = None
+) -> bool:
+    """Compare JSON types strictly, with optional absolute tolerance for floats."""
     if type(left) is not type(right):
         return False
     if isinstance(left, list) and isinstance(right, list):
         return len(left) == len(right) and all(
-            same_value(left_item, right_item) for left_item, right_item in zip(left, right)
+            same_value(a, b, float_abs_tolerance=float_abs_tolerance) for a, b in zip(left, right)
         )
     if isinstance(left, dict) and isinstance(right, dict):
         return left.keys() == right.keys() and all(
-            same_value(value, right[key]) for key, value in left.items()
+            same_value(value, right[key], float_abs_tolerance=float_abs_tolerance)
+            for key, value in left.items()
         )
-    if isinstance(left, float) and isinstance(right, float) and left == right == 0.0:
-        return math.copysign(1, left) == math.copysign(1, right)
+    if isinstance(left, float) and isinstance(right, float):
+        if float_abs_tolerance is not None:
+            return math.isclose(left, right, rel_tol=0.0, abs_tol=float_abs_tolerance)
+        if left == right == 0.0:
+            return math.copysign(1, left) == math.copysign(1, right)
     return left == right
 
 
@@ -87,9 +95,10 @@ def check_candidate(spec: Spec, run: CandidateRunner) -> CheckResult:
     if oracle is None:
         raise SpecError(f"no registered checker for spec {spec.id!r}")
 
+    matches = partial(same_value, float_abs_tolerance=FLOAT_ABS_TOLERANCES.get(spec.id))
     for example in spec.examples:
         expected = CallResult(value=example.expected, exception=example.raises)
-        failure = _compare_call(run, example.input, expected, "example_fail")
+        failure = _compare_call(run, example.input, expected, "example_fail", matches)
         if failure is not None:
             return failure
 
@@ -108,7 +117,7 @@ def check_candidate(spec: Spec, run: CandidateRunner) -> CheckResult:
         except (ArithmeticError, ValueError, KeyError) as error:
             expected = CallResult(exception=type(error).__name__)
 
-        failure = _compare_call(run, arguments, expected, "property_fail")
+        failure = _compare_call(run, arguments, expected, "property_fail", matches)
         if failure is None:
             return
         if failure.status in ("syntax_error", "missing_function", "timeout", "sandbox_violation"):
@@ -142,6 +151,7 @@ def _compare_call(
     arguments: list[JsonValue],
     expected: CallResult,
     failure_status: Literal["example_fail", "property_fail"],
+    matches: Callable[[JsonValue, JsonValue], bool],
 ) -> CheckResult | None:
     try:
         actual = run(deepcopy(arguments))
@@ -153,7 +163,7 @@ def _compare_call(
             "contract_fail", arguments, "Candidate modified its inputs.", expected, actual
         )
     if actual.exception != expected.exception or (
-        expected.exception is None and not same_value(actual.value, expected.value)
+        expected.exception is None and not matches(actual.value, expected.value)
     ):
         expected_text = f"raised {expected.exception}" if expected.exception else repr(expected.value)
         actual_text = f"raised {actual.exception}" if actual.exception else repr(actual.value)

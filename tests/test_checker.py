@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from veriloop import hard_fakes as hard
 from veriloop import medium_fakes as medium
 from veriloop.checker import (
     CallResult,
@@ -119,7 +120,92 @@ def _round_down(n: int) -> str:
     return medium.format_bytes(n)
 
 
+def _floor_division(tokens: list[str]) -> int:
+    result = hard.evaluate_rpn(tokens)
+    if len(tokens) == 3 and tokens[-1] == "/":
+        return int(tokens[0]) // int(tokens[1])
+    return result
+
+
+def _get_does_not_refresh(capacity: int, operations: list[list]) -> list[int | None]:
+    cache: dict[int, int] = {}
+    results: list[int | None] = []
+    for operation, key, *values in operations:
+        if operation == "get":
+            results.append(cache.get(key))
+        else:
+            cache.pop(key, None)
+            cache[key] = values[0]
+            if len(cache) > capacity:
+                del cache[next(iter(cache))]
+            results.append(None)
+    return results
+
+
+def _ignores_prerelease(left: str, right: str) -> int:
+    hard.parse_semver_compare(left, right)
+    return hard.parse_semver_compare(left.partition("-")[0], right.partition("-")[0])
+
+
+def _splits_long_words(text: str, width: int) -> list[str]:
+    if width <= 0:
+        raise ValueError
+    chunks = (word[start:start + width] for word in text.split()
+              for start in range(0, len(word), width))
+    return hard.word_wrap(" ".join(chunks), width)
+
+
+def _allows_overdraft(balances: dict[str, int], entries: list[list]) -> dict:
+    current = balances.copy()
+    accepted = []
+    for action, source, *fields in entries:
+        destination = fields[0] if action == "transfer" else source
+        amount = fields[-1]
+        allowed = source in current and destination in current
+        accepted.append(allowed)
+        if allowed:
+            if action != "deposit":
+                current[source] -= amount
+            if action != "withdraw":
+                current[destination] += amount
+    return {"balances": current, "accepted": accepted}
+
+
+def _walks_through_walls(grid: list[list[int]], start: list[int], goal: list[int]) -> int:
+    return hard.grid_shortest_path([[0] * len(row) for row in grid], start, goal)
+
+
+def _concatenates_lists(left: dict, right: dict) -> dict:
+    result = hard.json_deep_merge(left, right)
+    for key in left.keys() & right.keys():
+        if isinstance(left[key], list) and isinstance(right[key], list):
+            result[key] = left[key] + right[key]
+    return result
+
+
+def _uncapped_bucket(capacity: int | float, rate: int | float, requests: list[list]) -> dict:
+    tokens = float(capacity)
+    previous = 0.0
+    allowed = []
+    for timestamp, cost in requests:
+        tokens += (float(timestamp) - previous) * float(rate)
+        previous = float(timestamp)
+        accepted = tokens >= float(cost)
+        allowed.append(accepted)
+        if accepted:
+            tokens -= float(cost)
+    return {"allowed": allowed, "tokens": tokens}
+
+
 CASES: dict[str, tuple[Callable[..., JsonValue], Callable[..., JsonValue]]] = {
+    "evaluate_rpn": (hard.evaluate_rpn, _floor_division),
+    "lru_cache_sim": (hard.lru_cache_sim, _get_does_not_refresh),
+    "parse_semver_compare": (hard.parse_semver_compare, _ignores_prerelease),
+    "word_wrap": (hard.word_wrap, _splits_long_words),
+    "bank_ledger": (hard.bank_ledger, _allows_overdraft),
+    "grid_shortest_path": (hard.grid_shortest_path, _walks_through_walls),
+    "json_deep_merge": (hard.json_deep_merge, _concatenates_lists),
+    "token_bucket_sim": (hard.token_bucket_sim, _uncapped_bucket),
     "merge_intervals": (medium.merge_intervals, _merge_without_touching),
     "parse_duration": (medium.parse_duration, lambda s: medium.parse_duration(s.strip())),
     "rate_limit_allows": (
@@ -275,3 +361,27 @@ def test_medium_examples_require_exact_result_types(spec_id: str, wrong_type: Js
     result = check_candidate(spec, lambda args: CallResult(value=wrong_type))
     assert result.status == "example_fail"
     assert result.counterexample == first.input
+
+
+@pytest.mark.parametrize(
+    ("tokens", "allowed", "status"),
+    [
+        (5e-10, [True, False, True, False], "pass"),
+        (2e-9, [True, False, True, False], "example_fail"),
+        (0, [True, False, True, False], "example_fail"),
+        (0.0, [1, 0, 1, 0], "example_fail"),
+        (0.0, [True, True, True, False], "example_fail"),
+    ],
+)
+def test_bucket_tolerance_only_applies_to_its_float_balance(
+    tokens: int | float, allowed: list[int | bool], status: str
+) -> None:
+    spec = load_spec(SPEC_DIR / "token_bucket_sim.json")
+    first = spec.examples[0]
+
+    def run(arguments: list[JsonValue]) -> CallResult:
+        if arguments == first.input:
+            return CallResult(value={"tokens": tokens, "allowed": allowed})
+        return _run_function(hard.token_bucket_sim)(arguments)
+
+    assert check_candidate(spec, run).status == status

@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from hypothesis import strategies as st
 
-from . import medium
+from . import hard, medium
 from .specs import JsonValue
 
 Number = int | float
@@ -69,6 +69,7 @@ def _title_case_name(s: str) -> str:
 
 
 CHECKERS: dict[str, Callable[..., JsonValue]] = {
+    **hard.CHECKERS,
     **medium.CHECKERS,
     "chunk": _chunk,
     "clamp": _clamp,
@@ -105,6 +106,7 @@ TEXT = st.one_of(
 )
 
 STRATEGIES: dict[str, st.SearchStrategy[list[JsonValue]]] = {
+    **hard.STRATEGIES,
     **medium.STRATEGIES,
     "chunk": st.tuples(JSON_LISTS, st.integers(min_value=-3, max_value=15)).map(list),
     "clamp": st.tuples(NUMBERS, NUMBERS, NUMBERS).map(_ordered_bounds),

@@ -1,0 +1,14 @@
+{
+  "id": "token_bucket_sim",
+  "title": "Token bucket sim",
+  "difficulty": "hard",
+  "signature": "token_bucket_sim(capacity, refill_per_second, requests)",
+  "description": "Start full at time 0. Convert capacity, rate, times, and costs to Python floats before arithmetic. For each request in list order, compute elapsed = time - previous_time, then tokens = min(capacity, tokens + elapsed * rate). Allow exactly when tokens >= cost with no tolerance in the decision. Subtract cost only on acceptance. Update previous_time even on denial. Equal timestamps are processed in list order without refill between them. Costs above capacity are denied. With no requests, return the starting balance. Return an object with allowed (one bool per request) and tokens (the final float balance). The final float is checked with absolute tolerance 1e-9 and zero relative tolerance. Leave all inputs unchanged.",
+  "requires": ["capacity, refill_per_second, times and costs are finite ints or floats in [0, 1000000], excluding booleans. requests is a list of [time, cost] pairs with nondecreasing times."],
+  "ensures": ["Return exact boolean decisions and a float balance within 1e-9 of the binary64 result.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [2, 0.5, [[0, 2], [1, 1], [2, 1], [2, 0.25]]], "expected": {"allowed": [true, false, true, false], "tokens": 0.0}},
+    {"input": [1, 0, [[0, 2], [0, 1], [1, 0]]], "expected": {"allowed": [false, true, true], "tokens": 0.0}},
+    {"input": [3, 0, []], "expected": {"allowed": [], "tokens": 3.0}}
+  ]
+}

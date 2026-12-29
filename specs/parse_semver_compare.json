@@ -1,0 +1,20 @@
+{
+  "id": "parse_semver_compare",
+  "title": "Parse semver compare",
+  "difficulty": "hard",
+  "signature": "parse_semver_compare(left, right)",
+  "description": "Return -1, 0, or 1 as the integer comparison of left and right. Each version has exactly three dot-separated nonnegative ASCII integers, with no leading zeros except the single digit 0. An optional hyphen starts prerelease identifiers separated by dots. Each identifier is nonempty and uses ASCII letters, digits or hyphens. Numeric identifiers have no leading zeros except 0. Compare core components numerically first. For equal cores, a release sorts after any prerelease. Compare prerelease identifiers left to right. Two numeric identifiers compare numerically, numeric sorts before text, and text compares by case-sensitive ASCII order. A shorter equal prefix sorts first. Raise ValueError if either version is invalid, including build metadata, whitespace, and any leading v. Leave all inputs unchanged.",
+  "requires": ["left and right are strings."],
+  "ensures": ["Return exactly int -1, 0, or 1, or raise ValueError.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": ["1.0.0-rc.2", "1.0.0-rc.10"], "expected": -1},
+    {"input": ["1.0.0", "1.0.0-rc"], "expected": 1},
+    {"input": ["1.0.0-A", "1.0.0-a"], "expected": -1},
+    {"input": ["1.0.0-1", "1.0.0-a"], "expected": -1},
+    {"input": ["1.0.0-rc", "1.0.0-rc.0"], "expected": -1},
+    {"input": ["2.10.0", "2.2.0"], "expected": 1},
+    {"input": ["1.0.0", "1.0.0"], "expected": 0},
+    {"input": ["01.2.3", "1.2.3"], "raises": "ValueError"},
+    {"input": ["1.0.0-a.01", "1.0.0+dev"], "raises": "ValueError"}
+  ]
+}
