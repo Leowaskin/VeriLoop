@@ -1,0 +1,14 @@
+{
+  "id": "rate_limit_allows",
+  "title": "Rate limit allows",
+  "difficulty": "medium",
+  "signature": "rate_limit_allows(timestamps, now, window, limit)",
+  "description": "Return a bool for whether one more request at now is allowed. Each timestamp represents one previously accepted request. Count duplicates separately in the interval (now - window, now], ignoring earlier and future entries. Allow if this count is strictly below limit. A zero limit always denies. Leave all inputs unchanged.",
+  "requires": ["timestamps is a list of integer seconds in any order. now, window and limit are integers. window > 0 and limit >= 0. Booleans are excluded."],
+  "ensures": ["Return bool with an exclusive lower and inclusive upper time bound.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[10, 5, 11], 10, 5, 2], "expected": true},
+    {"input": [[10, 10], 10, 5, 2], "expected": false},
+    {"input": [[], 0, 1, 0], "expected": false}
+  ]
+}

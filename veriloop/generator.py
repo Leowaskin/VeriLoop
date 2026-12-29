@@ -1,5 +1,6 @@
 """Generate candidate source with Gemini or deterministic offline fixtures."""
 
+import inspect
 import json
 import math
 import os
@@ -10,6 +11,7 @@ from typing import Protocol
 from google import genai
 from google.genai import errors, types
 
+from . import medium_fakes
 from .checker import CallResult, CheckResult
 from .specs import JsonValue, Spec
 
@@ -216,6 +218,22 @@ _FAKE_BODIES = {
 }
 
 
+_MEDIUM_FIXTURES = {
+    "binary_search_leftmost": medium_fakes.binary_search_leftmost,
+    "csv_row_parse": medium_fakes.csv_row_parse,
+    "dedupe_case_insensitive": medium_fakes.dedupe_case_insensitive,
+    "format_bytes": medium_fakes.format_bytes,
+    "group_by_key": medium_fakes.group_by_key,
+    "merge_intervals": medium_fakes.merge_intervals,
+    "parse_duration": medium_fakes.parse_duration,
+    "rate_limit_allows": medium_fakes.rate_limit_allows,
+    "roman_to_int": medium_fakes.roman_to_int,
+    "schedule_conflicts": medium_fakes.schedule_conflicts,
+    "top_k_frequent": medium_fakes.top_k_frequent,
+    "validate_password": medium_fakes.validate_password,
+}
+
+
 class FakeGenerator:
     """Return repeatable source fixtures without credentials or network access."""
 
@@ -226,14 +244,20 @@ class FakeGenerator:
         """Start dedupe with a candidate that incorrectly preserves duplicates."""
         if spec.id == "dedupe_preserve_order":
             return _function(spec, "return xs")
-        return _function(spec, _FAKE_BODIES[spec.id])
+        return _fixture_source(spec)
 
     def repair(self, spec: Spec, previous_code: str, failure: CheckResult) -> str:
         """Use the correct fixture after the checker identifies a failed input."""
         if spec.id == "dedupe_preserve_order" and failure.counterexample is None:
             return previous_code
-        return _function(spec, _FAKE_BODIES[spec.id])
+        return _fixture_source(spec)
 
 
 def _function(spec: Spec, body: str) -> str:
     return f"def {spec.signature}:\n" + "\n".join(f"    {line}" for line in body.splitlines())
+
+
+def _fixture_source(spec: Spec) -> str:
+    if spec.id in _MEDIUM_FIXTURES:
+        return inspect.getsource(_MEDIUM_FIXTURES[spec.id])
+    return _function(spec, _FAKE_BODIES[spec.id])

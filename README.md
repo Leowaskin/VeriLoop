@@ -1,6 +1,6 @@
 # VeriLoop
 
-VeriLoop is a Python CLI that generates and repairs candidate functions for ten built-in specs. The checker runs examples first, then uses reproducible Hypothesis inputs for candidates that pass the examples. **Property testing checks behavior on generated inputs. It does not prove correctness for all inputs.**
+VeriLoop is a Python CLI that generates and repairs candidate functions for 22 built-in specs (10 easy and 12 medium). The checker runs examples first, then uses reproducible Hypothesis inputs for candidates that pass the examples. **Property testing checks behavior on generated inputs. It does not prove correctness for all inputs.**
 
 ## Architecture
 
@@ -47,7 +47,7 @@ python -m veriloop run --spec clamp --rounds 3
 
 The Gemini client reads its API key only from `GEMINI_API_KEY` in the environment. It uses the Google GenAI SDK and defaults to `gemini-3.5-flash-lite`. If the default model is rejected, set `GEMINI_MODEL` to a [model ID](https://aistudio.google.com/docs/models) your account can use and rerun the same command.
 
-`--rounds N` allows up to N repairs after attempt 0, the initial check. The default is 3. The loop stops on the first pass. Use `--all` in place of `--spec clamp` to run all ten specs. In a batch, a per-spec provider error is counted and the remaining specs still run. Authentication and configuration errors abort the batch. The CLI returns a nonzero exit code if any requested spec errors or fails verification.
+`--rounds N` allows up to N repairs after attempt 0, the initial check. The default is 3. The loop stops on the first pass. Use `--all` in place of `--spec clamp` to run all 22 specs. In a batch, a per-spec provider error is counted and the remaining specs still run. Authentication and configuration errors abort the batch. The CLI returns a nonzero exit code if any requested spec errors or fails verification.
 
 ### One live run and its log
 

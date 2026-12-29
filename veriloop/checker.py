@@ -105,7 +105,7 @@ def check_candidate(spec: Spec, run: CandidateRunner) -> CheckResult:
 
         try:
             expected = CallResult(value=oracle(*arguments))
-        except (ArithmeticError, ValueError) as error:
+        except (ArithmeticError, ValueError, KeyError) as error:
             expected = CallResult(exception=type(error).__name__)
 
         failure = _compare_call(run, arguments, expected, "property_fail")

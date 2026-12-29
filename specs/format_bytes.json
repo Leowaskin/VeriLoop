@@ -1,0 +1,16 @@
+{
+  "id": "format_bytes",
+  "title": "Format bytes",
+  "difficulty": "medium",
+  "signature": "format_bytes(n)",
+  "description": "Return a string for a nonnegative byte count. Choose the largest unit whose size is <= n from B, KiB, MiB, GiB, TiB (powers of 1024), using B for zero and capping at TiB. For B use an integer. Otherwise show exactly one decimal digit rounded to nearest with exact halves rounded up. Select the unit before rounding and never promote after rounding. Separate amount and unit by one ASCII space with no grouping or padding. Use exact integer arithmetic. Leave all inputs unchanged.",
+  "requires": ["n is a nonnegative integer excluding booleans."],
+  "ensures": ["Return a str with exact spelling, spacing and rounding.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [0], "expected": "0 B"},
+    {"input": [1024], "expected": "1.0 KiB"},
+    {"input": [1280], "expected": "1.3 KiB"},
+    {"input": [1048575], "expected": "1024.0 KiB"},
+    {"input": [1125899906842624], "expected": "1024.0 TiB"}
+  ]
+}

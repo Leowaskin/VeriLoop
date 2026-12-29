@@ -1,0 +1,16 @@
+{
+  "id": "csv_row_parse",
+  "title": "Csv row parse",
+  "difficulty": "medium",
+  "signature": "csv_row_parse(row)",
+  "description": "Parse one comma-delimited row into a list of strings. Preserve spaces and all empty fields, including a trailing one. Empty input gives one empty field. A quoted field starts with a double quote at the field start and ends with a double quote immediately before a comma or the end. Inside, commas are literal and doubled double quotes decode to one double quote. Backslashes are literal. Raise ValueError for any CR or LF, quotes in unquoted fields, unclosed quotes or extra characters after a closing quote. Leave all inputs unchanged.",
+  "requires": ["row is a string."],
+  "ensures": ["Return list[str] or raise ValueError on malformed input.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": ["\"a,b\",\"c\"\"d\", "], "expected": ["a,b", "c\"d", " "]},
+    {"input": [",a,"], "expected": ["", "a", ""]},
+    {"input": [""], "expected": [""]},
+    {"input": ["\"x\" "], "raises": "ValueError"},
+    {"input": ["\"x"], "raises": "ValueError"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "binary_search_leftmost",
+  "title": "Binary search leftmost",
+  "difficulty": "medium",
+  "signature": "binary_search_leftmost(xs, target)",
+  "description": "Use binary search to return the smallest zero-based integer index whose value equals target in the nondecreasing input. Return integer -1 for an absent target, including empty input. Leave all inputs unchanged.",
+  "requires": ["xs is a sorted nondecreasing list of integers and target is an integer. Booleans are excluded."],
+  "ensures": ["Return the first matching int index or int -1.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[1, 2, 2, 2, 5], 2], "expected": 1},
+    {"input": [[1, 3], 2], "expected": -1},
+    {"input": [[], 1], "expected": -1}
+  ]
+}

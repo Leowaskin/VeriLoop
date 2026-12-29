@@ -1,0 +1,14 @@
+{
+  "id": "group_by_key",
+  "title": "Group by key",
+  "difficulty": "medium",
+  "signature": "group_by_key(records, key)",
+  "description": "Return a dictionary mapping each distinct records[i][key] string to a list of the complete matching records in input order. Preserve duplicates. Values are case-sensitive and empty strings are valid. Group order is immaterial. Empty input returns {}. Raise KeyError if any record lacks key. Leave all inputs unchanged.",
+  "requires": ["records is a list of JSON objects, key is a string and each present grouping value is a string."],
+  "ensures": ["Return dict[str, list[dict]] or raise KeyError for a missing key.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[{"g": "a", "i": 1}, {"g": "a", "i": 2}], "g"], "expected": {"a": [{"g": "a", "i": 1}, {"g": "a", "i": 2}]}},
+    {"input": [[], "g"], "expected": {}},
+    {"input": [[{}], "g"], "raises": "KeyError"}
+  ]
+}

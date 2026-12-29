@@ -1,0 +1,14 @@
+{
+  "id": "schedule_conflicts",
+  "title": "Schedule conflicts",
+  "difficulty": "medium",
+  "signature": "schedule_conflicts(intervals)",
+  "description": "Return a bool indicating whether any two different entries overlap for a positive length. Treat each interval as [start, end). Ignore zero-length entries. Touching endpoints are allowed. Duplicate nonempty entries conflict. Return False for fewer than two nonempty entries. Leave all inputs unchanged.",
+  "requires": ["intervals is a list of integer pairs [start, end] in any order with start <= end. Booleans are excluded."],
+  "ensures": ["Return bool for existence of a positive-length intersection.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[[3, 5], [1, 3], [2, 2]]], "expected": false},
+    {"input": [[[1, 4], [1, 4]]], "expected": true},
+    {"input": [[]], "expected": false}
+  ]
+}

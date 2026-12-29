@@ -1,0 +1,14 @@
+{
+  "id": "merge_intervals",
+  "title": "Merge intervals",
+  "difficulty": "medium",
+  "signature": "merge_intervals(intervals)",
+  "description": "Return a list of [start, end] integer lists sorted by start covering the union of the closed intervals. Merge overlaps and shared endpoints transitively. A gap of one stays separate. Keep isolated points and collapse duplicates. Empty input returns []. Leave all inputs unchanged.",
+  "requires": ["intervals is an unsorted or sorted list of integer pairs [start, end] with start <= end. Booleans are excluded."],
+  "ensures": ["Return sorted disjoint closed intervals with integer endpoints.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[[5, 7], [1, 3], [3, 5], [8, 8]]], "expected": [[1, 7], [8, 8]]},
+    {"input": [[]], "expected": []},
+    {"input": [[[0, 2], [1, 1], [0, 2]]], "expected": [[0, 2]]}
+  ]
+}

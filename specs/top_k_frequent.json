@@ -1,0 +1,14 @@
+{
+  "id": "top_k_frequent",
+  "title": "Top k frequent",
+  "difficulty": "medium",
+  "signature": "top_k_frequent(xs, k)",
+  "description": "Return a list of up to k distinct integer values ordered by descending frequency. Break ties by earliest occurrence in xs. Return [] for k <= 0 or empty input. When k exceeds the number of distinct values return them all once. Leave all inputs unchanged.",
+  "requires": ["xs is a list of integers and k is an integer. Booleans are excluded."],
+  "ensures": ["Return list[int] containing values only, in rank order.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [[4, 2, 2, 4, 3], 2], "expected": [4, 2]},
+    {"input": [[3, 1], 5], "expected": [3, 1]},
+    {"input": [[7], -1], "expected": []}
+  ]
+}

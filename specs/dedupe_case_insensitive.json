@@ -1,0 +1,14 @@
+{
+  "id": "dedupe_case_insensitive",
+  "title": "Dedupe case insensitive",
+  "difficulty": "medium",
+  "signature": "dedupe_case_insensitive(xs)",
+  "description": "Return a list of strings keeping only the first occurrence of each distinct Python str.casefold() result, in original order and original spelling. Preserve whitespace and empty strings. Apply no additional Unicode normalization. Empty input returns []. Leave all inputs unchanged.",
+  "requires": ["xs is a list of strings."],
+  "ensures": ["Return list[str] of the first original representatives.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": [["Straße", "STRASSE", "x", "X", " x"]], "expected": ["Straße", "x", " x"]},
+    {"input": [["", "", " "]], "expected": ["", " "]},
+    {"input": [[]], "expected": []}
+  ]
+}

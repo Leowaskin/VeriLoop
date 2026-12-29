@@ -1,0 +1,16 @@
+{
+  "id": "parse_duration",
+  "title": "Parse duration",
+  "difficulty": "medium",
+  "signature": "parse_duration(s)",
+  "description": "Return integer seconds for one or more concatenated tokens of 1 to 9 ASCII digits followed by one lowercase unit. Units d, h, m, s mean 86400, 3600, 60, 1 seconds and must appear in this order at most once each. Units may be omitted. Leading zeros, zero amounts and amounts above 59 are valid. Raise ValueError for all other strings, including whitespace, signs, fractions and empty input. Leave all inputs unchanged.",
+  "requires": ["s is a string."],
+  "ensures": ["Return an int total or raise ValueError for invalid syntax.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": ["1d2h03m4s"], "expected": 93784},
+    {"input": ["90m"], "expected": 5400},
+    {"input": ["00s"], "expected": 0},
+    {"input": ["1s1m"], "raises": "ValueError"},
+    {"input": [""], "raises": "ValueError"}
+  ]
+}

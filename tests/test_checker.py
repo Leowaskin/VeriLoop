@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from veriloop import medium_fakes as medium
 from veriloop.checker import (
     CallResult,
     CandidateRunner,
@@ -98,7 +99,58 @@ def _flatten_recursively(xs: list[JsonValue]) -> list[JsonValue]:
     return result
 
 
+def _merge_without_touching(intervals: list[list[int]]) -> list[list[int]]:
+    result = []
+    for start, end in sorted(intervals):
+        if result and start < result[-1][1]:
+            result[-1][1] = max(result[-1][1], end)
+        else:
+            result.append([start, end])
+    return result
+
+
+def _last_match(xs: list[int], target: int) -> int:
+    return len(xs) - 1 - xs[::-1].index(target) if target in xs else -1
+
+
+def _round_down(n: int) -> str:
+    if 1024 <= n < 1024**2:
+        return f"{n // 1024}.{n * 10 // 1024 % 10} KiB"
+    return medium.format_bytes(n)
+
+
 CASES: dict[str, tuple[Callable[..., JsonValue], Callable[..., JsonValue]]] = {
+    "merge_intervals": (medium.merge_intervals, _merge_without_touching),
+    "parse_duration": (medium.parse_duration, lambda s: medium.parse_duration(s.strip())),
+    "rate_limit_allows": (
+        medium.rate_limit_allows,
+        lambda ts, now, window, limit: sum(now - window <= t <= now for t in ts) < limit,
+    ),
+    "top_k_frequent": (
+        medium.top_k_frequent,
+        lambda xs, k: sorted(set(xs), key=lambda x: (-xs.count(x), x))[:max(0, k)],
+    ),
+    "validate_password": (
+        medium.validate_password,
+        lambda s: len(s) > 8 and medium.validate_password(s),
+    ),
+    "csv_row_parse": (medium.csv_row_parse, lambda row: row.split(",")),
+    "group_by_key": (
+        medium.group_by_key,
+        lambda rows, key: {r[key]: [r] for r in rows},
+    ),
+    "binary_search_leftmost": (medium.binary_search_leftmost, _last_match),
+    "roman_to_int": (medium.roman_to_int, lambda s: medium.roman_to_int(s.upper())),
+    "format_bytes": (medium.format_bytes, _round_down),
+    "dedupe_case_insensitive": (
+        medium.dedupe_case_insensitive,
+        lambda xs: list(dict.fromkeys(xs)),
+    ),
+    "schedule_conflicts": (
+        medium.schedule_conflicts,
+        lambda xs: any(max(a, c) <= min(b, d) for i, (a, b) in enumerate(xs)
+                       for c, d in xs[:i] if a < b and c < d),
+    ),
     "chunk": (_reference_chunk, _drop_remainder),
     "clamp": (lambda x, lo, hi: min(max(x, lo), hi), lambda x, lo, hi: max(min(x, lo), hi)),
     "count_vowels": (
@@ -206,3 +258,20 @@ def test_generated_failure_is_reproducible() -> None:
 
     assert first.status == "property_fail"
     assert check_candidate(spec, run) == first
+
+
+@pytest.mark.parametrize(
+    ("spec_id", "wrong_type"),
+    [
+        ("binary_search_leftmost", 1.0),
+        ("validate_password", 1),
+        ("merge_intervals", [[1.0, 7], [8, 8]]),
+    ],
+)
+def test_medium_examples_require_exact_result_types(spec_id: str, wrong_type: JsonValue) -> None:
+    spec = load_spec(SPEC_DIR / f"{spec_id}.json")
+    first = spec.examples[0]
+    assert first.expected == wrong_type
+    result = check_candidate(spec, lambda args: CallResult(value=wrong_type))
+    assert result.status == "example_fail"
+    assert result.counterexample == first.input

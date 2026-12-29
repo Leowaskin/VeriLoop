@@ -9,7 +9,7 @@ import pytest
 from veriloop.specs import SpecError, load_spec, load_specs
 
 SPEC_DIR = Path(__file__).resolve().parents[1] / "specs"
-SPEC_IDS = (
+EASY_IDS = (
     "chunk",
     "clamp",
     "count_vowels",
@@ -21,6 +21,22 @@ SPEC_IDS = (
     "sum_positive",
     "title_case_name",
 )
+
+MEDIUM_IDS = (
+    "binary_search_leftmost",
+    "csv_row_parse",
+    "dedupe_case_insensitive",
+    "format_bytes",
+    "group_by_key",
+    "merge_intervals",
+    "parse_duration",
+    "rate_limit_allows",
+    "roman_to_int",
+    "schedule_conflicts",
+    "top_k_frequent",
+    "validate_password",
+)
+SPEC_IDS = tuple(sorted(EASY_IDS + MEDIUM_IDS))
 
 
 @pytest.fixture
@@ -39,7 +55,7 @@ def test_load_all_specs(checkers: dict[str, Callable[[], None]]) -> None:
     assert tuple(specs) == SPEC_IDS
     for spec in specs.values():
         assert spec.function_name == spec.id
-        assert spec.difficulty == "easy"
+        assert spec.difficulty == ("easy" if spec.id in EASY_IDS else "medium")
         assert spec.examples
 
 

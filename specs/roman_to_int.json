@@ -1,0 +1,15 @@
+{
+  "id": "roman_to_int",
+  "title": "Roman to int",
+  "difficulty": "medium",
+  "signature": "roman_to_int(s)",
+  "description": "Return an integer from 1 through 3999 for an exact canonical uppercase ASCII Roman numeral. Concatenate thousands (M up to three times), hundreds (CM, CD or optional D followed by zero to three C), tens (XC, XL or optional L followed by zero to three X) and ones (IX, IV or optional V followed by zero to three I). At least one character is required. Raise ValueError otherwise, including whitespace, lowercase and noncanonical forms. Leave all inputs unchanged.",
+  "requires": ["s is a string."],
+  "ensures": ["Return int or raise ValueError for invalid notation.", "Leave inputs unchanged."],
+  "examples": [
+    {"input": ["MCMXCIV"], "expected": 1994},
+    {"input": ["MMMCMXCIX"], "expected": 3999},
+    {"input": ["IIII"], "raises": "ValueError"},
+    {"input": [""], "raises": "ValueError"}
+  ]
+}
