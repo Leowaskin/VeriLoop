@@ -4,13 +4,16 @@ import argparse
 import json
 import os
 import sys
-from collections.abc import Sequence
-from contextlib import ExitStack
+from collections.abc import Iterator, Sequence
+from contextlib import ExitStack, contextmanager
+from datetime import UTC, date, datetime
+from functools import partial
 from pathlib import Path
 
-from .generator import FakeGenerator, GeminiGenerator, GeneratorConfigurationError, redact_secret
+from .evaluation import DEFAULT_RESULTS, EVAL_ROUNDS, EvaluationError, report_evaluation, run_evaluation
+from .generator import FakeGenerator, GeminiGenerator, Generator, GeneratorConfigurationError, redact_secret
 from .loop import DEFAULT_LOG, Attempt, append_attempt, run_spec
-from .sandbox import SandboxUnavailable, docker_sandbox, subprocess_runner
+from .sandbox import RunnerFactory, SandboxUnavailable, docker_sandbox, subprocess_runner
 from .specs import SpecError, load_specs
 
 SPECS_DIR = Path(__file__).resolve().parents[1] / "specs"
@@ -36,7 +39,39 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--rounds", type=_rounds, default=3, metavar="N",
                      help="Allow up to N repairs after the initial check (default: 3).")
     run.add_argument("--fake", action="store_true", help="Use offline fixtures and a subprocess.")
+    evaluation = commands.add_parser("eval", help="Run or report a single resumable evaluation.")
+    eval_commands = evaluation.add_subparsers(dest="eval_command", required=True)
+    evaluate = eval_commands.add_parser("run", help="Run incomplete specs and then write reports.")
+    evaluate.add_argument("--fake", action="store_true", help="Use offline fixtures and a subprocess.")
+    evaluate.add_argument("--rounds", type=int, choices=[EVAL_ROUNDS], default=EVAL_ROUNDS,
+                          help="Use the fixed budget of three repair rounds.")
+    report = eval_commands.add_parser("report", help="Rebuild reports from the evaluation journal.")
+    for command in (evaluate, report):
+        command.add_argument("--date", type=_date, help="Evaluation filename date in YYYY-MM-DD (UTC today by default).")
+        command.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS,
+                             help="Output directory (default: eval/results).")
     return parser
+
+
+def _date(value: str) -> date:
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("date must be YYYY-MM-DD") from None
+    if parsed.isoformat() != value:
+        raise argparse.ArgumentTypeError("date must be YYYY-MM-DD")
+    return parsed
+
+
+@contextmanager
+def _candidate_backend(fake: bool) -> Iterator[tuple[Generator, RunnerFactory]]:
+    if fake:
+        yield FakeGenerator(), subprocess_runner
+        return
+    with ExitStack() as stack:
+        generator = GeminiGenerator()
+        stack.callback(generator.close)
+        yield generator, stack.enter_context(docker_sandbox())
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -60,18 +95,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     completed = errored = failed = 0
     try:
         specs = load_specs(SPECS_DIR)
+        if args.command == "eval":
+            day = args.date or datetime.now(UTC).date()
+            if args.eval_command == "report":
+                report_evaluation(args.results_dir, day, set(specs))
+                return 0
+            finished = run_evaluation(
+                args.results_dir, day, specs, partial(_candidate_backend, args.fake), secret=secret
+            )
+            return int(not finished)
         if args.spec is not None and args.spec not in specs:
             parser.error(f"unknown spec ID {redact_secret(args.spec, secret)!r}")
         selected = [specs[args.spec]] if args.spec is not None else list(specs.values())
 
-        with ExitStack() as stack:
-            if args.fake:
-                generator = FakeGenerator()
-                make_runner = subprocess_runner
-            else:
-                generator = GeminiGenerator()
-                stack.callback(generator.close)
-                make_runner = stack.enter_context(docker_sandbox())
+        with _candidate_backend(args.fake) as (generator, make_runner):
             for spec in selected:
                 outcome = run_spec(
                     spec, generator, make_runner, rounds=args.rounds, record=record
@@ -81,11 +118,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else:
                     completed += 1
                     failed += outcome != "pass"
-    except (GeneratorConfigurationError, SandboxUnavailable, SpecError) as error:
+    except (GeneratorConfigurationError, SandboxUnavailable, SpecError, EvaluationError) as error:
         print(redact_secret(str(error), secret), file=sys.stderr)
         return 1
     except OSError:
-        print("Could not access a local VeriLoop file, including runs.jsonl.", file=sys.stderr)
+        print("Could not access a local VeriLoop spec, log, or report file.", file=sys.stderr)
         return 1
 
     if args.all:

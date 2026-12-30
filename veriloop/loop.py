@@ -36,6 +36,7 @@ class Attempt:
     code_hash: str | None
     check_status: Status | None
     message: str
+    api_status: int | None = None
 
 
 def run_spec(
@@ -89,6 +90,7 @@ def run_spec(
             code_hash=code_hash,
             check_status=result.status if result is not None else None,
             message=message,
+            api_status=provider_error.http_status if provider_error is not None else None,
         ))
         if isinstance(provider_error, GeneratorConfigurationError):
             raise provider_error
@@ -101,6 +103,8 @@ def append_attempt(path: Path, attempt: Attempt, *, secret: str = "") -> None:
     """Append one JSONL event without source, diagnostics, or the API key."""
     entry = asdict(attempt)
     del entry["message"]
+    if entry["api_status"] is None:
+        del entry["api_status"]
     line = json.dumps(redact_secret(entry, secret), ensure_ascii=True, allow_nan=False)
     with path.open("a", encoding="utf-8") as log:
         log.write(line + "\n")

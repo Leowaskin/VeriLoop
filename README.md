@@ -100,6 +100,26 @@ The CLI appends to `runs.jsonl` in the current directory. The root copy is gitig
 
 Outcomes are `pass`, `fail`, `timeout`, `syntax_error`, and `api_error`. A missing function has outcome `fail` and checker status `missing_function`. All attempts for one spec run share a `run_id`. Only the last attempt of a completed run has `is_final: true`, whether it passed or exhausted its repair budget. Runs with no true final marker are incomplete and should be excluded from evaluation.
 
+## Evaluation
+
+Use the evaluation commands to collect a single run across all 30 specs, with up to three repairs each. A date selects the journal in the results directory and defaults to today's UTC date. Resume by passing the original date, even on a later day. Use the same generator and model for a resumed evaluation.
+
+Run the offline fixtures in a separate results directory so they have their own journal:
+
+```sh
+python -m veriloop eval run --fake --rounds 3 --results-dir eval/results/offline
+```
+
+The evaluator writes each attempt to `eval/results/<date>.jsonl` by default. It skips specs whose journal already has a completed run, including specs that exhausted their repair budget. Gemini HTTP 429 stops the batch after the provider retries. Other per-spec API errors stay in the journal and the batch continues. Authentication and configuration errors stop the batch. Rerunning the same evaluation starts a fresh attempt sequence for each unfinished spec. A batch with unfinished specs exits nonzero.
+
+Rebuild the reports from a journal without generating or executing candidates:
+
+```sh
+python -m veriloop eval report --date YYYY-MM-DD
+```
+
+This writes `eval/results/<date>.json` and `eval/results/report.md` for the selected journal. Use the same `--results-dir` when reporting on an offline or alternate directory. Both pass rates use the number of completed specs as the denominator. Pass@1 counts completed specs that passed at attempt 0. Pass after repairs counts completed specs whose final attempt passed. Failure counts and median durations cover attempts in completed runs, including attempts that failed before repair. The report lists API errors separately, including errors from specs that later completed. It reads the model and the UTC start date from the log.
+
 ## Sandbox
 
 Each candidate call starts a fresh worker that receives the source, function name, and positional arguments over JSON on stdin. It emits a JSON result or error. A worker execution has a five-second timeout by default. Docker setup and cleanup have separate time limits.

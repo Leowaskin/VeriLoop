@@ -28,6 +28,10 @@ _RULES = (
 class GeneratorError(RuntimeError):
     """Gemini did not provide candidate source for this spec."""
 
+    def __init__(self, message: str = "", *, http_status: int | None = None) -> None:
+        super().__init__(message)
+        self.http_status = http_status
+
 
 class GeneratorConfigurationError(GeneratorError):
     """Gemini credentials or configuration require a user correction."""
@@ -178,14 +182,15 @@ class GeminiGenerator:
                 if code in _CONFIG_CODES:
                     raise GeneratorConfigurationError(
                         f"Gemini rejected the key or model configuration (HTTP {code}). "
-                        "Check GEMINI_API_KEY and GEMINI_MODEL."
+                        "Check GEMINI_API_KEY and GEMINI_MODEL.", http_status=code
                     ) from None
                 if code in _RETRY_CODES and attempt < 2:
                     time.sleep(0.5 * 2**attempt)
                     continue
                 raise GeneratorError(
                     f"Gemini request failed (HTTP {code})." if isinstance(code, int)
-                    else "Gemini request failed."
+                    else "Gemini request failed.",
+                    http_status=code if isinstance(code, int) else None,
                 ) from None
             except Exception:
                 # SDK transport or response errors may contain credentials or request data.
