@@ -120,6 +120,23 @@ python -m veriloop eval report --date YYYY-MM-DD
 
 This writes `eval/results/<date>.json` and `eval/results/report.md` for the selected journal. Use the same `--results-dir` when reporting on an offline or alternate directory. Both pass rates use the number of completed specs as the denominator. Pass@1 counts completed specs that passed at attempt 0. Pass after repairs counts completed specs whose final attempt passed. Failure counts and median durations cover attempts in completed runs, including attempts that failed before repair. The report lists API errors separately, including errors from specs that later completed. It reads the model and the UTC start date from the log.
 
+### Live results
+
+This was a single run across **n=30 specs**. These results do not establish a benchmark claim. Property testing checks behavior on generated inputs and does not prove correctness for all inputs.
+
+| Metric | Result |
+| --- | --- |
+| UTC start date | 2026-12-30 |
+| Model | `gemini-3.5-flash-lite` |
+| Completed specs | 30/30 |
+| API errors | 0 |
+| Pass@1 | 25/30 (83.3%) |
+| Pass after ≤3 repairs | 28/30 (93.3%) |
+| Median attempt duration in completed runs | 32266 ms |
+| Failed checker attempts | `example_fail` 6, `sandbox_violation` 7 |
+
+[Evaluation report](eval/results/report.md)
+
 ## Sandbox
 
 Each candidate call starts a fresh worker that receives the source, function name, and positional arguments over JSON on stdin. It emits a JSON result or error. A worker execution has a five-second timeout by default. Docker setup and cleanup have separate time limits.
