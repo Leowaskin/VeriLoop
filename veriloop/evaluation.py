@@ -44,7 +44,13 @@ class EvaluationLog:
         with path.open(encoding="utf-8") as journal:
             for line_number, line in enumerate(journal, 1):
                 try:
-                    row = Attempt(message="", **json.loads(line))
+                    fields = json.loads(line)
+                    if not isinstance(fields, dict):
+                        raise ValueError("Expected an attempt object.")
+                    diagnostic = fields.pop("diagnostic", "")
+                    if not isinstance(diagnostic, str):
+                        raise ValueError("Expected a text diagnostic.")
+                    row = Attempt(message=diagnostic, **fields)
                     _validate_attempt(row, spec_ids)
                 except (TypeError, ValueError) as error:
                     raise EvaluationError(f"Invalid evaluation log row at {path}:{line_number}.") from error

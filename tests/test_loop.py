@@ -1,5 +1,6 @@
 """Exercise repair budgets and log completion semantics with offline workers."""
 
+import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
@@ -8,7 +9,9 @@ from uuid import UUID
 
 import pytest
 
-from veriloop.generator import FakeGenerator, GeneratorError
+from veriloop.checker import RunnerFailure
+from veriloop.diagnostics import MAX_DIAGNOSTIC_CHARS
+from veriloop.generator import FakeGenerator, GeneratorError, _repair_payload
 from veriloop.loop import append_attempt, run_spec
 from veriloop.sandbox import subprocess_runner
 from veriloop.specs import load_spec
@@ -92,3 +95,46 @@ def test_interruption_during_repair_has_no_final_marker() -> None:
     assert [row.outcome for row in rows] == ["fail", "api_error"]
     assert rows[0].run_id == rows[1].run_id
     assert not any(row.is_final for row in rows)
+
+
+def test_sandbox_diagnostic_matches_journal_without_exposing_candidate(tmp_path: Path) -> None:
+    spec = load_spec(SPECS / "clamp.json")
+    journal = tmp_path / "attempts.jsonl"
+    candidate = "import csv\ndef clamp(x, lo, hi): return x"
+    key = "test-only-log-credential"
+    gen = Mock()
+    gen.name, gen.model = "fake", None
+    gen.generate.return_value = candidate
+    gen.repair.side_effect = GeneratorError("stop after collecting repair feedback")
+
+    def make_runner(source, name):
+        def run(args):
+            raise RunnerFailure(
+                "sandbox_violation",
+                f"Import of 'csv' is not allowed. {key}\n{source!r}\n"
+                "Authorization: Bearer fake-journal-token\n"
+                + "x" * MAX_DIAGNOSTIC_CHARS + "end-of-journal-marker",
+            )
+        return run
+
+    outcome = run_spec(
+        spec, gen, make_runner, rounds=1, record=lambda row: append_attempt(journal, row, secret=key)
+    )
+
+    assert outcome == "api_error"
+    rows = [json.loads(line) for line in journal.read_text().splitlines()]
+    first, last = rows
+    assert first["check_status"] == "sandbox_violation"
+    assert first["code_hash"] == hashlib.sha256(candidate.encode()).hexdigest()
+    assert first["counterexample"] == [9, 0, 5]
+    assert first["diagnostic"].startswith("Import of 'csv' is not allowed. [redacted]")
+    assert "[candidate source omitted]" in first["diagnostic"]
+    assert "Bearer [redacted]" in first["diagnostic"]
+    assert len(first["diagnostic"]) == MAX_DIAGNOSTIC_CHARS
+    assert first["diagnostic"].endswith(" [truncated]")
+    repair = _repair_payload(*gen.repair.call_args.args, secret=key)
+    assert repair["counterexample"]["actual"]["diagnostic"] == first["diagnostic"]
+    assert last["diagnostic"] == "stop after collecting repair feedback"
+    for value in (key, "fake-journal-token", "end-of-journal-marker", candidate,
+                  "def clamp(x, lo, hi): return x"):
+        assert value not in journal.read_text()

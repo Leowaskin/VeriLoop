@@ -13,6 +13,7 @@ from google.genai import errors, types
 
 from . import hard_fakes, medium_fakes
 from .checker import CallResult, CheckResult
+from .diagnostics import bounded_diagnostic
 from .specs import JsonValue, Spec
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
@@ -101,11 +102,11 @@ def _spec_payload(spec: Spec) -> dict[str, JsonValue]:
     }
 
 
-def _call_payload(call: CallResult) -> dict[str, JsonValue]:
+def _call_payload(call: CallResult, *, secret: str = "") -> dict[str, JsonValue]:
     if call.exception:
         result: dict[str, JsonValue] = {"exception": call.exception}
         if call.exception_message:
-            result["message"] = call.exception_message
+            result["message"] = bounded_diagnostic(call.exception_message, secret=secret)
     elif isinstance(call.value, float) and not math.isfinite(call.value):
         result = {"nonfinite_float": str(call.value)}
     else:
@@ -116,19 +117,21 @@ def _call_payload(call: CallResult) -> dict[str, JsonValue]:
 
 
 def _repair_payload(
-    spec: Spec, previous_code: str, failure: CheckResult
+    spec: Spec, previous_code: str, failure: CheckResult, *, secret: str = ""
 ) -> dict[str, JsonValue]:
     observed: dict[str, JsonValue] = {"status": failure.status}
     if failure.actual is not None:
-        observed.update(_call_payload(failure.actual))
-    elif failure.status in ("syntax_error", "missing_function"):
-        observed["message"] = failure.message
+        observed.update(_call_payload(failure.actual, secret=secret))
+    if failure.message:
+        observed["diagnostic"] = bounded_diagnostic(
+            failure.message, secret=secret, source=previous_code
+        )
     return {
         "spec": _spec_payload(spec),
         "previous_code": previous_code,
         "counterexample": {
             "input": failure.counterexample,
-            "expected": _call_payload(failure.expected) if failure.expected is not None else None,
+            "expected": _call_payload(failure.expected, secret=secret) if failure.expected is not None else None,
             "actual": observed,
         },
     }
@@ -169,7 +172,7 @@ class GeminiGenerator:
 
     def repair(self, spec: Spec, previous_code: str, failure: CheckResult) -> str:
         """Ask Gemini to revise the source using the observed failed call."""
-        return self._request(_repair_payload(spec, previous_code, failure))
+        return self._request(_repair_payload(spec, previous_code, failure, secret=self._key))
 
     def _request(self, data: dict[str, JsonValue]) -> str:
         prompt = _RULES + "\n\n" + json.dumps(redact_secret(data, self._key), allow_nan=False)

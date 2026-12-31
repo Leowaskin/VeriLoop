@@ -21,6 +21,7 @@ from uuid import uuid4
 
 from ._worker import MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES
 from .checker import CallResult, CandidateRunner, RunnerFailure
+from .diagnostics import bounded_diagnostic
 from .specs import JsonValue
 
 DEFAULT_TIMEOUT = 5.0
@@ -268,18 +269,7 @@ def _stderr_detail(stderr: bytes) -> str:
     if truncated:
         # Discard an incomplete line so a cut-off credential cannot evade redaction.
         stderr = stderr[:_MAX_STDERR_BYTES].rpartition(b"\n")[0]
-    detail = stderr.decode("utf-8", errors="replace")
-    for name, value in os.environ.items():
-        if value and re.search(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH", name, re.I):
-            detail = detail.replace(value, "[redacted]")
-    detail = re.sub(r"(?i)\bbearer[ \t]+[^\s,;]+", "Bearer [redacted]", detail)
-    detail = re.sub(
-        r"(?i)(\b[\w-]*(?:api[_-]?key|token|secret|password|credential)[\w-]*[ \t]*[:=])[^\r\n]*",
-        r"\1 [redacted]",
-        detail,
-    )
-    detail = re.sub(r"AIza[0-9A-Za-z_-]{35}", "[redacted]", detail)
-    detail = "".join(char if char.isprintable() else " " for char in detail).strip()
+    detail = bounded_diagnostic(stderr.decode("utf-8", errors="replace"))
     return f"{detail} [truncated]".strip() if truncated else detail
 
 

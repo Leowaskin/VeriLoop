@@ -124,6 +124,10 @@ def test_api_errored_and_incomplete_attempts_are_excluded(tmp_path: Path) -> Non
     assert "dedupe_preserve_order, attempt 1 (HTTP 503)" in markdown.read_text()
 
     original = (summary.read_bytes(), markdown.read_bytes())
+    # Journals written before diagnostic logging must still regenerate the same reports.
+    assert all("diagnostic" in row for row in rows)
+    legacy_rows = [{key: value for key, value in row.items() if key != "diagnostic"} for row in rows]
+    journal.write_text("".join(json.dumps(row) + "\n" for row in legacy_rows))
     summary.unlink()
     markdown.unlink()
     report_evaluation(tmp_path, _DATE, set(specs))

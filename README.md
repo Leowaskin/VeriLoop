@@ -96,7 +96,7 @@ PY
 
 ## Attempt log
 
-The CLI appends to `runs.jsonl` in the current directory. The root copy is gitignored. Every attempt line has a per-spec `run_id`, `spec_id`, `attempt`, `is_final`, generator and model, outcome, positional counterexample or null, duration in milliseconds, and UTC timestamp. Checked candidates also have a checker status and a SHA-256 code hash. Candidate source and provider diagnostics stay out of the log.
+The CLI appends to `runs.jsonl` in the current directory. The root copy is gitignored. Every attempt line has a per-spec `run_id`, `spec_id`, `attempt`, `is_final`, generator and model, outcome, positional counterexample or null, duration in milliseconds, and UTC timestamp. Checked candidates also have a checker status and a SHA-256 code hash. The `diagnostic` field holds a bounded, credential-redacted message. Candidate source and raw provider responses stay out of the log.
 
 Outcomes are `pass`, `fail`, `timeout`, `syntax_error`, and `api_error`. A missing function has outcome `fail` and checker status `missing_function`. All attempts for one spec run share a `run_id`. Only the last attempt of a completed run has `is_final: true`, whether it passed or exhausted its repair budget. Runs with no true final marker are incomplete and should be excluded from evaluation.
 

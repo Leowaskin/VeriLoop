@@ -9,6 +9,7 @@ from google.genai.errors import APIError
 
 from veriloop import generator
 from veriloop.checker import CallResult, CheckResult
+from veriloop.diagnostics import MAX_DIAGNOSTIC_CHARS
 from veriloop.specs import load_spec
 
 SPEC = Path(__file__).resolve().parents[1] / "specs" / "clamp.json"
@@ -45,7 +46,7 @@ def test_repair_prompt_carries_observations_and_spec_only(
     gen = generator.GeminiGenerator()
     spec = load_spec(SPEC)
     failure = CheckResult(
-        "example_fail", [9, 0, 5], "trusted-checker-internal-marker",
+        "example_fail", [9, 0, 5], "Expected 5, got raised TypeError (bad argument).",
         expected=CallResult(value=5),
         actual=CallResult(exception="TypeError", exception_message="bad argument"),
     )
@@ -58,9 +59,9 @@ def test_repair_prompt_carries_observations_and_spec_only(
     kwargs = client.return_value.models.generate_content.call_args.kwargs
     assert kwargs["model"] == "gemini-test-model"
     prompt = kwargs["contents"]
-    assert "trusted-checker-internal-marker" not in prompt
     assert "offline-client-test-secret" not in prompt
     data = json.loads(prompt.split("\n\n", 1)[1])
+    assert set(data["spec"]) == {"signature", "description", "requires", "ensures", "examples"}
     assert data["spec"]["signature"] == spec.signature
     assert data["spec"]["requires"] == list(spec.requires)
     assert data["spec"]["ensures"] == list(spec.ensures)
@@ -69,7 +70,12 @@ def test_repair_prompt_carries_observations_and_spec_only(
     assert data["counterexample"] == {
         "input": [9, 0, 5],
         "expected": {"value": 5},
-        "actual": {"status": "example_fail", "exception": "TypeError", "message": "bad argument"},
+        "actual": {
+            "status": "example_fail",
+            "exception": "TypeError",
+            "message": "bad argument",
+            "diagnostic": "Expected 5, got raised TypeError (bad argument).",
+        },
     }
 
 
@@ -126,3 +132,32 @@ def test_key_echoed_in_candidate_is_rejected(client: MagicMock) -> None:
     )
     with pytest.raises(generator.GeneratorError, match="containing a credential"):
         generator.GeminiGenerator().generate(load_spec(SPEC))
+
+
+def test_sandbox_repair_prompt_includes_bounded_redacted_diagnostic(client: MagicMock) -> None:
+    request = client.return_value.models.generate_content
+    request.return_value.text = "def clamp(x, lo, hi): return x"
+    spec = load_spec(SPEC)
+    failure = CheckResult(
+        "sandbox_violation", [9, 0, 5],
+        "Sandbox worker rejected import 'csv'. offline-client-test-secret\n"
+        "Authorization: Bearer fake-diagnostic-token\n"
+        "API key: dummy-credential\n"
+        + "x" * MAX_DIAGNOSTIC_CHARS + "end-of-diagnostic-marker",
+        expected=CallResult(value=5),
+    )
+
+    generator.GeminiGenerator().repair(spec, "import csv", failure)
+
+    contents = request.call_args.kwargs["contents"]
+    actual = json.loads(contents.split("\n\n", 1)[1])["counterexample"]["actual"]
+    assert actual["status"] == "sandbox_violation"
+    diagnostic = actual["diagnostic"]
+    assert diagnostic.startswith("Sandbox worker rejected import 'csv'. [redacted]")
+    assert "Bearer [redacted]" in diagnostic
+    assert "API key: [redacted]" in diagnostic
+    assert len(diagnostic) == MAX_DIAGNOSTIC_CHARS
+    assert diagnostic.endswith(" [truncated]")
+    for value in ("offline-client-test-secret", "fake-diagnostic-token", "dummy-credential",
+                  "end-of-diagnostic-marker"):
+        assert value not in contents

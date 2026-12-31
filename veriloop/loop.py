@@ -11,6 +11,7 @@ from typing import Literal, TypeAlias
 from uuid import uuid4
 
 from .checker import CheckResult, Status, check_candidate
+from .diagnostics import bounded_diagnostic, omit_candidate_source
 from .generator import Generator, GeneratorConfigurationError, GeneratorError, redact_secret
 from .sandbox import RunnerFactory
 from .specs import JsonValue, Spec
@@ -72,7 +73,7 @@ def run_spec(
             result = check_candidate(spec, make_runner(source, spec.function_name))
             code_hash = hashlib.sha256(source.encode("utf-8", errors="surrogatepass")).hexdigest()
             outcome = _outcome(result.status)
-            message = result.message
+            message = omit_candidate_source(result.message, source)
             previous_source, failure = source, result
 
         final = provider_error is None and (outcome == "pass" or index == rounds)
@@ -100,9 +101,9 @@ def run_spec(
 
 
 def append_attempt(path: Path, attempt: Attempt, *, secret: str = "") -> None:
-    """Append one JSONL event without source, diagnostics, or the API key."""
+    """Append one JSONL event with a bounded diagnostic and the source hash."""
     entry = asdict(attempt)
-    del entry["message"]
+    entry["diagnostic"] = bounded_diagnostic(entry.pop("message"), secret=secret)
     if entry["api_status"] is None:
         del entry["api_status"]
     line = json.dumps(redact_secret(entry, secret), ensure_ascii=True, allow_nan=False)
